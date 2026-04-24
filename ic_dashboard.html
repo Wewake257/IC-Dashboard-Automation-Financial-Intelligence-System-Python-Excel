@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IC Management Dashboard — FY26 · Blume Ventures</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --blume-orange:#E84E1B;--blume-orange-mid:#F26C3A;--blume-orange-pale:#FDF0EB;--blume-orange-light:#FAD9CC;
+  --blume-black:#0F0F0F;--blume-dark:#1C1C1C;--blume-ink:#2E2E2E;--blume-slate:#5A5A5A;
+  --blume-muted:#8C8C8C;--blume-rule:#E0DDD8;--blume-surface:#F5F3F0;--blume-white:#FDFCFA;
+  --green:#1A7A4A;--green-bg:#E8F5EE;--red:#C0392B;--red-bg:#FCECEA;--amber:#B45309;--amber-bg:#FEF3C7;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--blume-white);color:var(--blume-ink);font-family:'Inter',sans-serif;font-size:14px;line-height:1.6}
+.page{max-width:1600px;margin:0 auto;padding:0 36px 64px}
+/* HEADER */
+.header{display:flex;align-items:flex-end;justify-content:space-between;padding:40px 0 28px;border-bottom:2px solid var(--blume-black);margin-bottom:36px;gap:20px;flex-wrap:wrap}
+.brand-eyebrow{display:flex;align-items:center;gap:10px;font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blume-orange);margin-bottom:10px}
+.brand-eyebrow .dot{width:8px;height:8px;border-radius:50%;background:var(--blume-orange)}
+.header h1{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;letter-spacing:-.03em;color:var(--blume-black);line-height:1.05}
+.header h1 .accent{color:var(--blume-orange)}
+.header-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.meta-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.meta-chip{background:var(--blume-surface);border:1px solid var(--blume-rule);border-radius:4px;padding:5px 12px;font-family:'DM Mono',monospace;font-size:11px;color:var(--blume-slate);white-space:nowrap}
+.meta-chip strong{color:var(--blume-black);font-weight:500}
+.status-live{display:inline-flex;align-items:center;gap:6px;font-family:'DM Mono',monospace;font-size:11px;color:var(--green);letter-spacing:.05em}
+.status-live::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+/* TABS */
+.nav-tabs{display:flex;gap:0;border-bottom:1.5px solid var(--blume-rule);margin-bottom:36px;overflow-x:auto}
+.tab-btn{background:none;border:none;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;cursor:pointer;padding:12px 22px;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--blume-muted);letter-spacing:.01em;transition:all .18s;white-space:nowrap}
+.tab-btn:hover{color:var(--blume-ink)}
+.tab-btn.active{color:var(--blume-orange);border-bottom-color:var(--blume-orange);font-weight:600}
+/* PANELS */
+.panel{display:none}.panel.active{display:block;animation:fadeUp .25s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* SECTION LABEL */
+.section-label{display:flex;align-items:center;gap:12px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--blume-muted);margin-bottom:18px}
+.section-label::after{content:'';flex:1;height:1px;background:var(--blume-rule)}
+/* KPI GRID */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:36px}
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi-card{background:var(--blume-white);border:1.5px solid var(--blume-rule);border-radius:8px;padding:22px 24px 20px;position:relative;overflow:hidden;transition:border-color .2s,transform .2s}
+.kpi-card:hover{border-color:var(--blume-orange);transform:translateY(-2px)}
+.kpi-card.primary{background:var(--blume-black);border-color:var(--blume-black)}
+.kpi-card.primary .kpi-label{color:rgba(255,255,255,.45)}.kpi-card.primary .kpi-value{color:#fff}.kpi-card.primary .kpi-sub{color:rgba(255,255,255,.4)}.kpi-card.primary .kpi-delta{filter:brightness(1.2)}
+.kpi-card .orange-bar{position:absolute;top:0;left:0;right:0;height:3px;background:var(--blume-orange)}
+.kpi-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--blume-muted);margin-bottom:14px}
+.kpi-value{font-family:'Syne',sans-serif;font-size:30px;font-weight:700;letter-spacing:-.04em;color:var(--blume-black);line-height:1;margin-bottom:12px}
+.kpi-value .unit{font-size:14px;font-weight:400;color:var(--blume-muted);margin-right:1px;letter-spacing:0}
+.kpi-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-sub{font-size:11px;color:var(--blume-muted)}
+.kpi-delta{display:inline-flex;align-items:center;gap:4px;font-family:'DM Mono',monospace;font-size:12px;font-weight:500;padding:4px 10px;border-radius:4px}
+.kpi-delta.pos{background:var(--green-bg);color:var(--green)}.kpi-delta.neg{background:var(--red-bg);color:var(--red)}.kpi-delta.neu{background:var(--amber-bg);color:var(--amber)}
+/* CHART GRIDS */
+.chart-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:36px}
+.chart-grid-3{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:36px}
+@media(max-width:1100px){.chart-grid-2,.chart-grid-3{grid-template-columns:1fr}}
+.chart-card{background:var(--blume-white);border:1.5px solid var(--blume-rule);border-radius:8px;padding:22px 24px}
+.chart-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:600;color:var(--blume-black);margin-bottom:3px}
+.chart-sub{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--blume-muted);margin-bottom:18px}
+.chart-wrap{position:relative;height:230px}.chart-wrap.tall{height:290px}
+/* SCORECARD */
+.scorecard-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:36px}
+@media(max-width:1100px){.scorecard-grid{grid-template-columns:repeat(3,1fr)}}
+.sc-item{background:var(--blume-surface);border:1px solid var(--blume-rule);border-radius:8px;padding:16px}
+.sc-metric{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--blume-muted);margin-bottom:8px}
+.sc-yoy{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;letter-spacing:-.03em;margin-bottom:4px}
+.sc-yoy.pos{color:var(--green)}.sc-yoy.neg{color:var(--red)}.sc-yoy.neu{color:var(--amber)}
+.sc-aop{font-size:12px;color:var(--blume-muted)}.sc-aop span{font-family:'DM Mono',monospace;color:var(--blume-slate)}
+.sc-bar{height:2px;background:var(--blume-rule);border-radius:2px;margin-top:10px;overflow:hidden}
+.sc-bar-fill{height:100%;border-radius:2px}
+/* TABLES */
+.table-card{background:var(--blume-white);border:1.5px solid var(--blume-rule);border-radius:8px;overflow:hidden;margin-bottom:36px}
+.table-hdr{padding:18px 24px;border-bottom:1.5px solid var(--blume-rule);display:flex;align-items:center;justify-content:space-between;background:var(--blume-surface)}
+.table-title{font-family:'Syne',sans-serif;font-size:15px;font-weight:600;color:var(--blume-black)}
+.table-badge{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--blume-orange);background:var(--blume-orange-pale);border:1px solid var(--blume-orange-light);padding:4px 12px;border-radius:4px}
+table{width:100%;border-collapse:collapse}
+thead th{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--blume-muted);padding:11px 16px;text-align:right;background:var(--blume-surface);border-bottom:1px solid var(--blume-rule);white-space:nowrap}
+thead th:first-child{text-align:left}
+tbody tr{border-bottom:1px solid #EDEBE7;transition:background .12s}
+tbody tr:hover{background:#FAF9F7}
+tbody tr:last-child{border-bottom:none}
+tbody td{padding:12px 16px;text-align:right;font-family:'DM Mono',monospace;font-size:12px;color:var(--blume-slate);white-space:nowrap}
+tbody td:first-child{text-align:left;font-family:'Inter',sans-serif;font-size:13px;font-weight:500;color:var(--blume-black)}
+.row-key{background:var(--blume-orange-pale)!important}
+.row-key td{color:var(--blume-ink)!important}
+.row-key td:first-child{color:var(--blume-orange)!important;font-family:'Syne',sans-serif!important;font-weight:700!important;font-size:13px!important}
+.col-grp-a{background:rgba(232,78,27,.06)!important;color:var(--blume-orange)!important;border-bottom:2px solid var(--blume-orange)!important}
+.col-grp-b{background:rgba(232,78,27,.03)!important;color:var(--blume-orange-mid)!important;border-bottom:2px solid var(--blume-orange-light)!important}
+.col-grp-c{background:rgba(26,122,74,.05)!important;color:var(--green)!important;border-bottom:2px solid #9ED4B6!important}
+.col-grp-d{background:rgba(26,122,74,.02)!important;color:var(--green)!important;border-bottom:2px solid #C8E8D6!important}
+.col-grp-e{background:rgba(15,15,15,.04)!important;color:var(--blume-slate)!important;border-bottom:2px solid var(--blume-rule)!important}
+.col-grp-f{background:rgba(15,15,15,.02)!important;color:var(--blume-muted)!important;border-bottom:2px solid #EDEBE7!important}
+/* PILLS & TAGS */
+.pct-pill{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border-radius:4px;font-size:11px;font-weight:500;font-family:'DM Mono',monospace;letter-spacing:.02em}
+.pct-pos{background:var(--green-bg);color:var(--green)}.pct-neg{background:var(--red-bg);color:var(--red)}.pct-neu{background:var(--amber-bg);color:var(--amber)}
+.beat-tag{display:inline-block;padding:3px 9px;border-radius:4px;font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:600}
+.beat-beat{background:var(--green-bg);color:var(--green)}.beat-miss{background:var(--red-bg);color:var(--red)}.beat-plan{background:var(--amber-bg);color:var(--amber)}
+/* INFERENCE BLOCKS */
+.inference-banner{background:var(--blume-surface);border:1.5px solid var(--blume-rule);border-left:4px solid var(--blume-orange);border-radius:0 8px 8px 0;padding:16px 20px;margin-bottom:36px;display:flex;flex-direction:column;gap:6px}
+.inference-banner.green{border-left-color:var(--green)}.inference-banner.red{border-left-color:var(--red)}.inference-banner.amber{border-left-color:var(--amber)}
+.inf-eyebrow{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--blume-muted);margin-bottom:2px}
+.inf-headline{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;color:var(--blume-black);line-height:1.3;margin-bottom:4px}
+.inf-bullets{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.inf-bullet{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--blume-slate);background:var(--blume-white);border:1px solid var(--blume-rule);border-radius:4px;padding:5px 12px;font-family:'Inter',sans-serif}
+.inf-bullet strong{color:var(--blume-black);font-weight:600}
+.inf-bullet .tag{font-family:'DM Mono',monospace;font-size:11px;font-weight:500;padding:2px 7px;border-radius:3px}
+.tag-pos{background:var(--green-bg);color:var(--green)}.tag-neg{background:var(--red-bg);color:var(--red)}.tag-neu{background:var(--amber-bg);color:var(--amber)}
+.inf-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:36px}
+@media(max-width:1100px){.inf-grid{grid-template-columns:1fr}}
+.inf-card{background:var(--blume-white);border:1.5px solid var(--blume-rule);border-radius:8px;padding:16px 18px}
+.inf-card-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--blume-muted);margin-bottom:8px}
+.inf-card-value{font-family:'Syne',sans-serif;font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--blume-black);margin-bottom:4px}
+.inf-card-sub{font-size:12px;color:var(--blume-muted);line-height:1.5}
+.inf-card-sub strong{color:var(--blume-ink)}
+.chart-inference{margin-top:14px;padding:10px 14px;background:var(--blume-surface);border-radius:6px;border:1px solid var(--blume-rule);font-size:12px;color:var(--blume-slate);line-height:1.6;font-family:'Inter',sans-serif}
+.chart-inference strong{color:var(--blume-black)}.chart-inference .hi{color:var(--blume-orange);font-weight:600}.chart-inference .ok{color:var(--green);font-weight:600}.chart-inference .wr{color:var(--red);font-weight:600}
+/* FOOTER */
+.dash-footer{padding:24px 0;border-top:1.5px solid var(--blume-rule);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:12px}
+.footer-brand{display:flex;align-items:center;gap:10px}
+.footer-logo{width:28px;height:28px;background:var(--blume-orange);border-radius:4px;display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:14px;font-weight:800;color:#fff}
+.footer-text{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:.08em;color:var(--blume-muted)}
+.footer-legend{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--blume-muted);font-family:'DM Mono',monospace}
+.legend-dot{width:8px;height:8px;border-radius:2px}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--blume-rule);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="header">
+  <div>
+    <div class="brand-eyebrow"><span class="dot"></span>Blume Ventures · IC Finance · Internal Use Only</div>
+    <h1>Management <span class="accent">Dashboard</span><br>FY26 Performance</h1>
+  </div>
+  <div class="header-right">
+    <div class="status-live">Live Data</div>
+    <div class="meta-row">
+      <div class="meta-chip">Period <strong>Mar-26</strong></div>
+      <div class="meta-chip">Currency <strong>INR Mn (₹)</strong></div>
+      <div class="meta-chip">FY <strong>2025–26</strong></div>
+      <div class="meta-chip">Company <strong>AlphaTech Pvt Ltd</strong></div>
+    </div>
+  </div>
+</header>
+
+<nav class="nav-tabs">
+  <button class="tab-btn active" onclick="showTab('kpi',this)">KPI Overview</button>
+  <button class="tab-btn" onclick="showTab('full',this)">Full Dashboard</button>
+  <button class="tab-btn" onclick="showTab('period',this)">Period vs LY</button>
+  <button class="tab-btn" onclick="showTab('aop',this)">YTD vs AOP</button>
+  <button class="tab-btn" onclick="showTab('bm',this)">YTD vs BM</button>
+</nav>
+
+<div id="panel-kpi" class="panel active">
+  <div class="section-label">Key performance indicators — FY26 YTD &nbsp;·&nbsp; All values in INR Million (₹ Mn)</div>
+  <div id="inf-kpi-banner" class="inference-banner"></div>
+  <div class="kpi-grid" id="kpi-grid"></div>
+  <div class="chart-grid-3">
+    <div class="chart-card">
+      <div class="chart-title">P&amp;L Summary — Actuals vs AOP vs LY</div>
+      <div class="chart-sub">YTD · INR Mn</div>
+      <div class="chart-wrap tall"><canvas id="chart-pl"></canvas></div>
+      <div class="chart-inference" id="inf-pl"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Margin Profile</div>
+      <div class="chart-sub">Actuals vs AOP · YTD %</div>
+      <div class="chart-wrap tall"><canvas id="chart-margin"></canvas></div>
+      <div class="chart-inference" id="inf-margin"></div>
+    </div>
+  </div>
+  <div class="section-label">YoY variance scorecard</div>
+  <div class="scorecard-grid" id="scorecard-grid"></div>
+  <div class="inf-grid" id="inf-margin-cards"></div>
+  <div class="chart-grid-2">
+    <div class="chart-card">
+      <div class="chart-title">Variance vs AOP — YTD</div>
+      <div class="chart-sub">% beat / miss by metric</div>
+      <div class="chart-wrap"><canvas id="chart-aop-var"></canvas></div>
+      <div class="chart-inference" id="inf-aop-var"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Variance vs Business Model — YTD</div>
+      <div class="chart-sub">% beat / miss by metric</div>
+      <div class="chart-wrap"><canvas id="chart-bm-var"></canvas></div>
+      <div class="chart-inference" id="inf-bm-var"></div>
+    </div>
+  </div>
+</div>
+
+<div id="panel-full" class="panel">
+  <div class="section-label">Consolidated P&amp;L — all 6 views</div>
+  <div class="table-card">
+    <div class="table-hdr">
+      <div class="table-title">IC Dashboard · All Views</div>
+      <div class="table-badge">FY26 YTD · Mar-26</div>
+    </div>
+    <div style="overflow-x:auto"><table>
+      <thead>
+        <tr>
+          <th style="min-width:150px;background:var(--blume-surface);border-bottom:1.5px solid var(--blume-rule)"></th>
+          <th colspan="3" class="col-grp-a">▌ View 1 — Period vs LY</th>
+          <th colspan="3" class="col-grp-b">▌ View 2 — YTD vs LY</th>
+          <th colspan="2" class="col-grp-c">▌ View 3 — Period vs AOP</th>
+          <th colspan="2" class="col-grp-d">▌ View 4 — YTD vs AOP</th>
+          <th colspan="3" class="col-grp-e">▌ View 5 — Quarter vs BM</th>
+          <th colspan="2" class="col-grp-f">▌ View 6 — YTD vs BM</th>
+        </tr>
+        <tr>
+          <th>Metric</th>
+          <th>Act Period</th><th>LY Period</th><th>YoY %</th>
+          <th>Act YTD</th><th>LY YTD</th><th>YTD YoY %</th>
+          <th>AOP Period</th><th>vs AOP %</th>
+          <th>AOP YTD</th><th>YTD vs AOP %</th>
+          <th>Act QTR</th><th>BM QTR</th><th>vs BM %</th>
+          <th>BM YTD</th><th>YTD vs BM %</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-full"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<div id="panel-period" class="panel">
+  <div class="section-label">Period performance — Mar-26</div>
+  <div class="inference-banner" id="inf-period-banner"></div>
+  <div class="chart-grid-2" style="margin-bottom:24px">
+    <div class="chart-card">
+      <div class="chart-title">Period Actuals vs LY</div>
+      <div class="chart-sub">INR Mn · All metrics</div>
+      <div class="chart-wrap tall"><canvas id="chart-period-bar"></canvas></div>
+      <div class="chart-inference" id="inf-period-bar"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">YoY Growth Rate</div>
+      <div class="chart-sub">% change · Period vs LY</div>
+      <div class="chart-wrap tall"><canvas id="chart-period-pct"></canvas></div>
+      <div class="chart-inference" id="inf-period-pct"></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-hdr"><div class="table-title">Period vs LY Detail</div><div class="table-badge">Mar-26</div></div>
+    <table><thead><tr><th>Metric</th><th>Actuals Period</th><th>LY Period</th><th>Variance (₹ Mn)</th><th>YoY %</th></tr></thead>
+    <tbody id="tbody-period"></tbody></table>
+  </div>
+</div>
+
+<div id="panel-aop" class="panel">
+  <div class="section-label">YTD performance vs annual operating plan</div>
+  <div class="inference-banner" id="inf-aop-banner"></div>
+  <div class="chart-grid-2" style="margin-bottom:24px">
+    <div class="chart-card">
+      <div class="chart-title">YTD Actuals vs AOP</div>
+      <div class="chart-sub">INR Mn · All metrics</div>
+      <div class="chart-wrap tall"><canvas id="chart-aop-bar"></canvas></div>
+      <div class="chart-inference" id="inf-aop-bar"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Beat / Miss vs AOP</div>
+      <div class="chart-sub">% variance · YTD</div>
+      <div class="chart-wrap tall"><canvas id="chart-aop-pct"></canvas></div>
+      <div class="chart-inference" id="inf-aop-pct"></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-hdr"><div class="table-title">YTD vs AOP Detail</div><div class="table-badge">YTD · FY26</div></div>
+    <table><thead><tr><th>Metric</th><th>Actuals YTD</th><th>AOP YTD</th><th>Variance (₹ Mn)</th><th>vs AOP %</th><th>Status</th></tr></thead>
+    <tbody id="tbody-aop"></tbody></table>
+  </div>
+</div>
+
+<div id="panel-bm" class="panel">
+  <div class="section-label">YTD performance vs business model</div>
+  <div class="inference-banner" id="inf-bm-banner"></div>
+  <div class="chart-grid-2" style="margin-bottom:24px">
+    <div class="chart-card">
+      <div class="chart-title">YTD Actuals vs Business Model</div>
+      <div class="chart-sub">INR Mn · All metrics</div>
+      <div class="chart-wrap tall"><canvas id="chart-bm-bar"></canvas></div>
+      <div class="chart-inference" id="inf-bm-bar"></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Beat / Miss vs BM</div>
+      <div class="chart-sub">% variance · YTD</div>
+      <div class="chart-wrap tall"><canvas id="chart-bm-pct"></canvas></div>
+      <div class="chart-inference" id="inf-bm-pct"></div>
+    </div>
+  </div>
+  <div class="table-card">
+    <div class="table-hdr"><div class="table-title">YTD vs Business Model Detail</div><div class="table-badge">YTD · FY26</div></div>
+    <table><thead><tr><th>Metric</th><th>Actuals YTD</th><th>BM YTD</th><th>Actuals QTR</th><th>BM QTR</th><th>vs BM %</th></tr></thead>
+    <tbody id="tbody-bm"></tbody></table>
+  </div>
+</div>
+
+<footer class="dash-footer">
+  <div class="footer-brand">
+    <div class="footer-logo">B</div>
+    <div class="footer-text">Generated 13 Apr 2026  01:41 · CONFIDENTIAL · FOR INTERNAL USE ONLY<br>Blume Ventures · IC Finance · AlphaTech Pvt Ltd · FY26</div>
+  </div>
+  <div class="footer-legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Favourable</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Unfavourable</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--amber)"></div>On plan</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--blume-muted)"></div>Cost lines: direction inverted</div>
+  </div>
+</footer>
+</div>
+
+<script>
+const DATA = [{"metric": "Revenue", "isCost": false, "actPeriod": 545.0, "lyPeriod": 478.0, "actYTD": 5818.0, "lyYTD": 5088.0, "aopPeriod": 555.0, "aopYTD": 5938.0, "actQ3": 1593.0, "bmQ3": 1593.0, "bmYTD": 5818.0}, {"metric": "Net Revenue", "isCost": false, "actPeriod": 520.0, "lyPeriod": 456.0, "actYTD": 5560.0, "lyYTD": 4866.0, "aopPeriod": 530.0, "aopYTD": 5678.0, "actQ3": 1521.0, "bmQ3": 1521.0, "bmYTD": 5560.0}, {"metric": "COGS", "isCost": true, "actPeriod": 270.0, "lyPeriod": 237.0, "actYTD": 2895.0, "lyYTD": 2536.0, "aopPeriod": 276.0, "aopYTD": 2959.0, "actQ3": 790.0, "bmQ3": 799.0, "bmYTD": 2915.0}, {"metric": "Gross Profit", "isCost": false, "actPeriod": 250.0, "lyPeriod": 219.0, "actYTD": 2665.0, "lyYTD": 2330.0, "aopPeriod": 254.0, "aopYTD": 2719.0, "actQ3": 731.0, "bmQ3": 722.0, "bmYTD": 2645.0}, {"metric": "Total Opex", "isCost": true, "actPeriod": 115.0, "lyPeriod": 103.0, "actYTD": 1251.0, "lyYTD": 1113.0, "aopPeriod": 118.0, "aopYTD": 1291.0, "actQ3": 335.0, "bmQ3": 343.0, "bmYTD": 1269.0}, {"metric": "EBITDA", "isCost": false, "actPeriod": 135.0, "lyPeriod": 116.0, "actYTD": 1414.0, "lyYTD": 1217.0, "aopPeriod": 136.0, "aopYTD": 1428.0, "actQ3": 396.0, "bmQ3": 379.0, "bmYTD": 1376.0}, {"metric": "D&A", "isCost": true, "actPeriod": 15.0, "lyPeriod": 13.0, "actYTD": 159.0, "lyYTD": 141.0, "aopPeriod": 15.0, "aopYTD": 162.0, "actQ3": 43.0, "bmQ3": 44.0, "bmYTD": 162.0}, {"metric": "EBIT", "isCost": false, "actPeriod": 120.0, "lyPeriod": 103.0, "actYTD": 1255.0, "lyYTD": 1076.0, "aopPeriod": 121.0, "aopYTD": 1266.0, "actQ3": 353.0, "bmQ3": 335.0, "bmYTD": 1214.0}, {"metric": "Interest", "isCost": true, "actPeriod": 10.0, "lyPeriod": 9.0, "actYTD": 107.0, "lyYTD": 95.0, "aopPeriod": 10.0, "aopYTD": 107.0, "actQ3": 29.0, "bmQ3": 29.0, "bmYTD": 107.0}, {"metric": "PBT", "isCost": false, "actPeriod": 110.0, "lyPeriod": 94.0, "actYTD": 1148.0, "lyYTD": 981.0, "aopPeriod": 111.0, "aopYTD": 1159.0, "actQ3": 324.0, "bmQ3": 306.0, "bmYTD": 1107.0}, {"metric": "PAT", "isCost": false, "actPeriod": 81.0, "lyPeriod": 69.0, "actYTD": 847.0, "lyYTD": 725.0, "aopPeriod": 0.0, "aopYTD": 0.0, "actQ3": 239.0, "bmQ3": 226.0, "bmYTD": 817.0}];
+const pct  = (a,b)=>b===0?0:(a-b)/Math.abs(b);
+const fmtN = v=>v===0?'—':(v<0?'(':'')+'\u20B9'+Math.abs(v).toLocaleString('en-IN')+(v<0?')':'');
+const fmtP = v => Math.abs(v)>9.99 ? 'n.m.' : (v>=0?'+':'')+Math.abs(v*100).toFixed(1)+'%';
+const isGood=(v,c)=>c?v<-0.005:v>0.005;
+const isBad =(v,c)=>c?v>0.005:v<-0.005;
+const pClass=(v,c)=>Math.abs(v)>9.99?'pct-neu':(isGood(v,c)?'pct-pos':isBad(v,c)?'pct-neg':'pct-neu');
+const dClass=(v,c)=>Math.abs(v)>9.99?'neu':(isGood(v,c)?'pos':isBad(v,c)?'neg':'neu');
+const pill  =(v,c)=>`<span class="pct-pill ${pClass(v,c)}">${fmtP(v)}</span>`;
+const beat  =(v,c)=>isGood(v,c)?'<span class="beat-tag beat-beat">Beat</span>':isBad(v,c)?'<span class="beat-tag beat-miss">Miss</span>':'<span class="beat-tag beat-plan">On plan</span>';
+const get   = m=>DATA.find(d=>d.metric===m);
+const CHART_M=['Revenue','Gross Profit','EBITDA','EBIT','PAT'];
+const ALL_M=DATA.map(d=>d.metric);
+
+function showTab(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');btn.classList.add('active');
+}
+
+const ORANGE='#E84E1B',ORANGE2='rgba(232,78,27,.55)',SLATE='rgba(90,90,90,.55)',GREEN_C='rgba(26,122,74,.75)';
+Chart.defaults.font.family="'DM Mono',monospace";Chart.defaults.font.size=11;Chart.defaults.color='#8C8C8C';
+const GRID={color:'rgba(0,0,0,.05)',drawBorder:false},TICK={color:'#8C8C8C'};
+const TIP={backgroundColor:'#1C1C1C',borderColor:'rgba(255,255,255,.08)',borderWidth:1,padding:12,cornerRadius:4,
+  titleFont:{family:'Syne',size:13,weight:'600'},bodyFont:{family:'DM Mono',size:11},titleColor:'#fff',bodyColor:'rgba(255,255,255,.7)'};
+
+/* KPI CARDS */
+const KPI_MAP=[{key:'Revenue',primary:true},{key:'Gross Profit'},{key:'EBITDA'},{key:'PAT'},
+               {key:'Net Revenue'},{key:'Total Opex'},{key:'EBIT'},{key:'PBT'}];
+const kpiGrid=document.getElementById('kpi-grid');
+KPI_MAP.forEach(({key,primary})=>{
+  const d=get(key);if(!d)return;
+  const yoy=pct(d.actYTD,d.lyYTD),cls=dClass(yoy,d.isCost);
+  const vDisp=d.actYTD.toLocaleString('en-IN');
+  kpiGrid.innerHTML+=`<div class="kpi-card${primary?' primary':''}">
+    ${!primary?'<div class="orange-bar"></div>':''}
+    <div class="kpi-label">${key}</div>
+    <div class="kpi-value"><span class="unit">\u20B9</span>${vDisp}<span class="unit" style="font-size:13px;margin-left:4px">Mn</span></div>
+    <div class="kpi-footer">
+      <div class="kpi-sub">INR Million · vs LY YTD</div>
+      <div class="kpi-delta ${cls}">${Math.abs(yoy)>9.99?'':(yoy>=0?'↑':'↓')} ${Math.abs(yoy)>9.99?'n.m.':Math.abs(yoy*100).toFixed(1)+'%'}</div>
+    </div>
+  </div>`;
+});
+
+/* SCORECARD */
+const scGrid=document.getElementById('scorecard-grid');
+CHART_M.forEach(m=>{
+  const d=get(m);if(!d)return;
+  const yoy=pct(d.actYTD,d.lyYTD),aopV=pct(d.actYTD,d.aopYTD),cls=dClass(yoy,d.isCost);
+  const bw=Math.min(Math.abs(yoy)*400,100),bc=cls==='pos'?'var(--green)':cls==='neg'?'var(--red)':'var(--amber)';
+  scGrid.innerHTML+=`<div class="sc-item">
+    <div class="sc-metric">${m}</div>
+    <div class="sc-yoy ${cls}">${Math.abs(yoy)>9.99?'n.m.':(yoy>=0?'+':'')+(yoy*100).toFixed(1)+'%'}</div>
+    <div class="sc-aop">vs AOP <span>${Math.abs(aopV)>9.99?'n.m.':(aopV>=0?'+':'')+(aopV*100).toFixed(1)+'%'}</span></div>
+    <div class="sc-bar"><div class="sc-bar-fill" style="width:${bw}%;background:${bc}"></div></div>
+  </div>`;
+});
+
+/* CHART BUILDERS */
+function mkBar(id,labels,datasets){
+  new Chart(document.getElementById(id),{type:'bar',data:{labels,datasets},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:16,color:'#5A5A5A'}},tooltip:TIP},
+      scales:{x:{grid:GRID,ticks:TICK},y:{grid:GRID,ticks:{...TICK,callback:v=>Math.abs(v)>=1000?(v/1000).toFixed(0)+'K':v}}}}});
+}
+function mkHBar(id,labels,datasets,pctMode=false){
+  new Chart(document.getElementById(id),{type:'bar',data:{labels,datasets},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:16,color:'#5A5A5A'}},
+        tooltip:{...TIP,callbacks:{label:ctx=>(ctx.raw>=0?'+':'')+ctx.raw.toFixed(1)+'%'}}},
+      scales:{x:{grid:GRID,ticks:{...TICK,callback:v=>pctMode?(v*100).toFixed(0)+'%':(Math.abs(v)>=1000?(v/1000).toFixed(0)+'K':v)}},
+        y:{grid:{display:false},ticks:TICK}}}});
+}
+function mkVarBar(id,labels,dataFn){
+  const vals=labels.map(m=>{const d=get(m);return d?dataFn(d)*100:0;});
+  const bgs=labels.map(m=>{const d=get(m);if(!d)return'#CCC';const v=dataFn(d);
+    return isGood(v,d.isCost)?'rgba(26,122,74,.75)':isBad(v,d.isCost)?'rgba(192,57,43,.75)':'rgba(180,83,9,.7)';});
+  new Chart(document.getElementById(id),{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:bgs,borderRadius:4,borderSkipped:false}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{...TIP,callbacks:{label:ctx=>(ctx.raw>=0?'+':'')+ctx.raw.toFixed(1)+'%'}}},
+      scales:{x:{grid:GRID,ticks:TICK},y:{grid:GRID,ticks:{...TICK,callback:v=>v.toFixed(0)+'%'}}}}});
+}
+
+const rev=get('Revenue'),ra=rev?.actYTD||1,ro=rev?.aopYTD||1;
+mkBar('chart-pl',CHART_M,[
+  {label:'Actuals YTD',data:CHART_M.map(m=>get(m)?.actYTD||0),backgroundColor:ORANGE,borderRadius:4},
+  {label:'AOP YTD',    data:CHART_M.map(m=>get(m)?.aopYTD||0),backgroundColor:ORANGE2,borderRadius:4},
+  {label:'LY YTD',     data:CHART_M.map(m=>get(m)?.lyYTD||0), backgroundColor:SLATE,borderRadius:4},
+]);
+mkHBar('chart-margin',['GP Margin','EBITDA Margin','EBIT Margin','PAT Margin'],[
+  {label:'Actuals',data:['Gross Profit','EBITDA','EBIT','PAT'].map(m=>(get(m)?.actYTD||0)/ra),backgroundColor:ORANGE,borderRadius:3},
+  {label:'AOP',    data:['Gross Profit','EBITDA','EBIT','PAT'].map(m=>(get(m)?.aopYTD||0)/ro),backgroundColor:ORANGE2,borderRadius:3}],true);
+mkVarBar('chart-aop-var',CHART_M,d=>pct(d.actYTD,d.aopYTD));
+mkVarBar('chart-bm-var', CHART_M,d=>pct(d.actYTD,d.bmYTD));
+mkBar('chart-period-bar',ALL_M,[
+  {label:'Actuals Period',data:DATA.map(d=>d.actPeriod),backgroundColor:ORANGE,borderRadius:4},
+  {label:'LY Period',     data:DATA.map(d=>d.lyPeriod), backgroundColor:SLATE,borderRadius:4},
+]);
+mkHBar('chart-period-pct',ALL_M,[{label:'YoY %',data:DATA.map(d=>Math.abs(pct(d.actPeriod,d.lyPeriod))>9.99?0:pct(d.actPeriod,d.lyPeriod)*100),
+  backgroundColor:DATA.map(d=>{const v=pct(d.actPeriod,d.lyPeriod);return isGood(v,d.isCost)?'rgba(26,122,74,.75)':isBad(v,d.isCost)?'rgba(192,57,43,.75)':'rgba(180,83,9,.7)';}),borderRadius:3}]);
+mkBar('chart-aop-bar',ALL_M,[
+  {label:'Actuals YTD',data:DATA.map(d=>d.actYTD),backgroundColor:ORANGE,borderRadius:4},
+  {label:'AOP YTD',    data:DATA.map(d=>d.aopYTD),backgroundColor:ORANGE2,borderRadius:4},
+]);
+mkHBar('chart-aop-pct',ALL_M,[{label:'vs AOP %',data:DATA.map(d=>Math.abs(pct(d.actYTD,d.aopYTD))>9.99?0:pct(d.actYTD,d.aopYTD)*100),
+  backgroundColor:DATA.map(d=>{const v=pct(d.actYTD,d.aopYTD);return isGood(v,d.isCost)?'rgba(26,122,74,.75)':isBad(v,d.isCost)?'rgba(192,57,43,.75)':'rgba(180,83,9,.7)';}),borderRadius:3}]);
+mkBar('chart-bm-bar',ALL_M,[
+  {label:'Actuals YTD',data:DATA.map(d=>d.actYTD),backgroundColor:ORANGE,borderRadius:4},
+  {label:'BM YTD',     data:DATA.map(d=>d.bmYTD), backgroundColor:GREEN_C,borderRadius:4},
+]);
+mkHBar('chart-bm-pct',ALL_M,[{label:'vs BM %',data:DATA.map(d=>Math.abs(pct(d.actYTD,d.bmYTD))>9.99?0:pct(d.actYTD,d.bmYTD)*100),
+  backgroundColor:DATA.map(d=>{const v=pct(d.actYTD,d.bmYTD);return isGood(v,d.isCost)?'rgba(26,122,74,.75)':isBad(v,d.isCost)?'rgba(192,57,43,.75)':'rgba(180,83,9,.7)';}),borderRadius:3}]);
+
+/* TABLES */
+const KEY_SET=new Set(['Revenue','Gross Profit','EBITDA','EBIT','PAT']);
+(()=>{const tb=document.getElementById('tbody-full');
+DATA.forEach(d=>{const cls=KEY_SET.has(d.metric)?'row-key':'';
+  tb.innerHTML+=`<tr class="${cls}"><td>${d.metric}</td>
+    <td>${fmtN(d.actPeriod)}</td><td>${fmtN(d.lyPeriod)}</td><td>${pill(pct(d.actPeriod,d.lyPeriod),d.isCost)}</td>
+    <td>${fmtN(d.actYTD)}</td><td>${fmtN(d.lyYTD)}</td><td>${pill(pct(d.actYTD,d.lyYTD),d.isCost)}</td>
+    <td>${fmtN(d.aopPeriod)}</td><td>${pill(pct(d.actPeriod,d.aopPeriod),d.isCost)}</td>
+    <td>${fmtN(d.aopYTD)}</td><td>${pill(pct(d.actYTD,d.aopYTD),d.isCost)}</td>
+    <td>${fmtN(d.actQ3)}</td><td>${fmtN(d.bmQ3)}</td><td>${pill(pct(d.actQ3,d.bmQ3),d.isCost)}</td>
+    <td>${fmtN(d.bmYTD)}</td><td>${pill(pct(d.actYTD,d.bmYTD),d.isCost)}</td></tr>`;
+});})();
+(()=>{const tb=document.getElementById('tbody-period');
+DATA.forEach(d=>{const v=pct(d.actPeriod,d.lyPeriod),vc=(d.actPeriod-d.lyPeriod)>=0?'var(--blume-orange)':'var(--red)';
+  tb.innerHTML+=`<tr><td>${d.metric}</td><td>${fmtN(d.actPeriod)}</td><td>${fmtN(d.lyPeriod)}</td>
+    <td style="color:${vc};font-weight:500">${fmtN(d.actPeriod-d.lyPeriod)}</td><td>${pill(v,d.isCost)}</td></tr>`;
+});})();
+(()=>{const tb=document.getElementById('tbody-aop');
+DATA.forEach(d=>{const v=pct(d.actYTD,d.aopYTD),vc=(d.actYTD-d.aopYTD)>=0?'var(--blume-orange)':'var(--red)';
+  tb.innerHTML+=`<tr><td>${d.metric}</td><td>${fmtN(d.actYTD)}</td><td>${fmtN(d.aopYTD)}</td>
+    <td style="color:${vc};font-weight:500">${fmtN(d.actYTD-d.aopYTD)}</td>
+    <td>${pill(v,d.isCost)}</td><td>${beat(v,d.isCost)}</td></tr>`;
+});})();
+(()=>{const tb=document.getElementById('tbody-bm');
+DATA.forEach(d=>{
+  tb.innerHTML+=`<tr><td>${d.metric}</td><td>${fmtN(d.actYTD)}</td><td>${fmtN(d.bmYTD)}</td>
+    <td>${fmtN(d.actQ3)}</td><td>${fmtN(d.bmQ3)}</td>
+    <td>${pill(pct(d.actYTD,d.bmYTD),d.isCost)}</td></tr>`;
+});})();
+
+/* ════════════════════════════════════════════════════
+   INFERENCE ENGINE — all computed live from DATA
+   ════════════════════════════════════════════════════ */
+(function buildInferences(){
+  const p2  = v=>(v*100).toFixed(1);
+  const fN  = v=>v===0?'—':'\u20B9'+Math.abs(v).toLocaleString('en-IN');
+  const pSign=v=>Math.abs(v)>9.99?'n.m.':(v>=0?'+':'')+p2(v)+'%';
+  const tag =(v,c,lab)=>{const cls=Math.abs(v)>9.99?'tag-neu':(isGood(v,c)?'tag-pos':isBad(v,c)?'tag-neg':'tag-neu');return`<span class="tag ${cls}">${lab||pSign(v)}</span>`;};
+  const setI=(id,html)=>{const el=document.getElementById(id);if(el)el.innerHTML=html;};
+
+  const rv=get('Revenue'),gp=get('Gross Profit'),eb=get('EBITDA'),et=get('EBIT'),pt=get('PAT');
+  const cg=get('COGS'),ox=get('Total Opex');
+  const base=rv?.actYTD||1,aopB=rv?.aopYTD||1,lyB=rv?.lyYTD||1;
+  const gpM=gp?.actYTD/base,gpMA=gp?.aopYTD/aopB,gpMLY=gp?.lyYTD/lyB;
+  const ebtM=eb?.actYTD/base,ebtMA=eb?.aopYTD/aopB,ebtMLY=eb?.lyYTD/lyB;
+  const patM=pt?.actYTD/base,patMLY=pt?.lyYTD/lyB;
+  const revYoY=pct(rv?.actYTD,rv?.lyYTD),patYoY=pct(pt?.actYTD,pt?.lyYTD);
+  const cogsYoY=pct(cg?.actYTD,cg?.lyYTD),opexYoY=pct(ox?.actYTD,ox?.lyYTD);
+  const ebtYoY=pct(eb?.actYTD,eb?.lyYTD);
+  const revAOP=pct(rv?.actYTD,rv?.aopYTD),gpAOP=pct(gp?.actYTD,gp?.aopYTD);
+  const ebtAOP=pct(eb?.actYTD,eb?.aopYTD),cogsAOP=pct(cg?.actYTD,cg?.aopYTD),opexAOP=pct(ox?.actYTD,ox?.aopYTD);
+  const revBM=pct(rv?.actYTD,rv?.bmYTD),ebtBM=pct(eb?.actYTD,eb?.bmYTD),patBM=pct(pt?.actYTD,pt?.bmYTD);
+  const opLev=ebtYoY-revYoY,marginExpand=(gpM-gpMLY)>0.002;
+  const beatCnt=[revAOP,gpAOP,ebtAOP].filter(v=>v>0.005).length;
+  const tone=beatCnt>=2?'green':beatCnt===0?'red':'amber';
+  const headline=`Revenue ${pSign(revYoY)} YoY to ${fN(rv?.actYTD)} Mn — PAT ${pSign(patYoY)} — GP Margin ${p2(gpM)}% vs ${p2(gpMLY)}% LY (${marginExpand?'expanding':'compressing'}).`;
+
+  const kpiBanner=document.getElementById('inf-kpi-banner');
+  if(kpiBanner){
+    kpiBanner.className='inference-banner '+tone;
+    kpiBanner.innerHTML=`<div class="inf-eyebrow">Executive summary · FY26 YTD</div>
+      <div class="inf-headline">${headline}</div>
+      <div class="inf-bullets">
+        <div class="inf-bullet">Revenue ${tag(revYoY,false)} vs LY &nbsp;|&nbsp; <strong>${fN(rv?.actYTD)}</strong> Mn YTD</div>
+        <div class="inf-bullet">GP Margin <strong>${p2(gpM)}%</strong> vs AOP <strong>${p2(gpMA)}%</strong> ${tag(gpM-gpMA,false,gpM>gpMA?'Above plan':'Below plan')}</div>
+        <div class="inf-bullet">EBITDA Margin <strong>${p2(ebtM)}%</strong> vs AOP <strong>${p2(ebtMA)}%</strong> ${tag(ebtM-ebtMA,false,ebtM>ebtMA?'Above plan':'Below plan')}</div>
+        <div class="inf-bullet">COGS ${tag(cogsYoY,true)} Opex ${tag(opexYoY,true)} vs LY</div>
+        <div class="inf-bullet">${opLev>0.005?'<span class="tag tag-pos">Positive leverage</span> Profits growing faster than revenue':opLev<-0.005?'<span class="tag tag-neg">Negative leverage</span> Costs outpacing revenue':'<span class="tag tag-neu">Neutral leverage</span> Revenue and profit in step'}</div>
+      </div>`;
+  }
+
+  const mc=document.getElementById('inf-margin-cards');
+  if(mc){
+    mc.innerHTML=[
+      {label:'Gross margin',  val:p2(gpM)+'%',  sub:`AOP <strong>${p2(gpMA)}%</strong> · LY <strong>${p2(gpMLY)}%</strong> · ${gpM>gpMA?'<span style="color:var(--green)">Above plan</span>':'<span style="color:var(--red)">Below plan</span>'}`},
+      {label:'EBITDA margin', val:p2(ebtM)+'%', sub:`AOP <strong>${p2(ebtMA)}%</strong> · LY <strong>${p2(ebtMLY)}%</strong> · ${ebtM>ebtMA?'<span style="color:var(--green)">Above plan</span>':'<span style="color:var(--red)">Below plan</span>'}`},
+      {label:'PAT margin',    val:p2(patM)+'%', sub:`LY <strong>${p2(patMLY)}%</strong> · ${patM>patMLY?'<span style="color:var(--green)">YoY expanding</span>':'<span style="color:var(--red)">YoY compressing</span>'}`},
+    ].map(c=>`<div class="inf-card"><div class="inf-card-label">${c.label}</div><div class="inf-card-value">${c.val}</div><div class="inf-card-sub">${c.sub}</div></div>`).join('');
+  }
+
+  const plB=CHART_M.filter(m=>get(m)&&pct(get(m).actYTD,get(m).lyYTD)>0.05).map(m=>`<strong>${m}</strong>`);
+  const plM=CHART_M.filter(m=>get(m)&&pct(get(m).actYTD,get(m).aopYTD)<-0.02).map(m=>`<strong>${m}</strong>`);
+  setI('inf-pl',`All key P&L lines <span class="ok">ahead of LY</span>. ${plB.length?'Strongest YoY growth: '+plB.join(', ')+'. ':''}${plM.length?'<span class="wr">Lagging AOP:</span> '+plM.join(', ')+'.':'<span class="ok">All metrics tracking AOP.</span>'} EBITDA margin <span class="hi">${p2(ebtM)}%</span> vs AOP ${p2(ebtMA)}% — ${ebtM>ebtMA?'<span class="ok">above plan</span>':'<span class="wr">below plan</span>'}.`);
+  setI('inf-margin',`Gross margin <span class="hi">${p2(gpM)}%</span> — ${marginExpand?'<span class="ok">expanding</span>':'<span class="wr">compressing</span>'} vs last year's ${p2(gpMLY)}%. PAT margin <span class="hi">${p2(patM)}%</span> — ${patM>patMLY?'<span class="ok">improving</span>':'<span class="wr">declining</span>'} from ${p2(patMLY)}% LY. ${gpM>gpMA&&ebtM>ebtMA?'<span class="ok">Both GP and EBITDA margins beat AOP.</span>':gpM<gpMA&&ebtM<ebtMA?'<span class="wr">Both GP and EBITDA margins miss AOP.</span>':'Mixed margin performance vs AOP.'}`);
+  setI('inf-aop-var',`${[revAOP,gpAOP,ebtAOP].filter(v=>v>0.005).length} of 3 headline metrics beat AOP. Revenue ${pSign(revAOP)} — ${revAOP>0?'<span class="ok">ahead</span>':'<span class="wr">behind</span>'} by \u20B9${Math.abs(Math.round((rv?.actYTD||0)-(rv?.aopYTD||0))).toLocaleString('en-IN')} Mn. EBITDA ${pSign(ebtAOP)} vs AOP.`);
+  setI('inf-bm-var',`vs Business Model: Revenue <span class="${revBM>0?'ok':'wr'}">${pSign(revBM)}</span> · EBITDA <span class="${ebtBM>0?'ok':'wr'}">${pSign(ebtBM)}</span> · PAT <span class="${patBM>0?'ok':'wr'}">${pSign(patBM)}</span>. ${ebtBM>0&&revBM>0?'<span class="ok">Tracking above the long-term business model.</span>':ebtBM<0&&revBM<0?'<span class="wr">Both revenue and EBITDA trailing business model — review required.</span>':'Mixed tracking vs business model.'}`);
+
+  const bestP=DATA.filter(d=>!d.isCost).reduce((a,b)=>pct(a.actPeriod,a.lyPeriod)>pct(b.actPeriod,b.lyPeriod)?a:b);
+  setI('inf-period-banner',`Period revenue ${pSign(revYoY)} — strongest: <strong>${bestP.metric}</strong> ${tag(pct(bestP.actPeriod,bestP.lyPeriod),false)}. EBITDA ${pSign(pct(eb?.actPeriod,eb?.lyPeriod))} period-on-period. ${pct(cg?.actPeriod,rv?.actPeriod)<pct(cg?.lyPeriod,rv?.lyPeriod)?'<span class="ok">COGS/Revenue ratio improved vs LY.</span>':'<span class="wr">COGS/Revenue ratio widened vs LY.</span>'}`);
+  setI('inf-period-bar',`Period revenue <span class="hi">${fN(rv?.actPeriod)}</span> Mn — ${pSign(pct(rv?.actPeriod,rv?.lyPeriod))} vs LY. COGS grew ${pSign(pct(cg?.actPeriod,cg?.lyPeriod))} — ${pct(cg?.actPeriod,cg?.lyPeriod)>pct(rv?.actPeriod,rv?.lyPeriod)?'<span class="wr">faster than revenue (margin pressure)</span>':'<span class="ok">slower than revenue (margin support)</span>'}.`);
+  setI('inf-period-pct',`${DATA.filter(d=>!d.isCost&&pct(d.actPeriod,d.lyPeriod)>0.1).length} metrics grew &gt;10% vs LY this period. Cost metrics: COGS ${pSign(pct(cg?.actPeriod,cg?.lyPeriod))} · Opex ${pSign(pct(ox?.actPeriod,ox?.lyPeriod))}.`);
+
+  const aopBL=DATA.filter(d=>!d.isCost&&pct(d.actYTD,d.aopYTD)>0.005).map(d=>d.metric);
+  const aopML=DATA.filter(d=>!d.isCost&&d.aopYTD>0&&pct(d.actYTD,d.aopYTD)<-0.005).map(d=>d.metric);
+  setI('inf-aop-banner',`${aopBL.length} metrics beating plan${aopBL.length?` (${aopBL.map(m=>`<strong>${m}</strong>`).join(', ')})`:''}.  ${aopML.length?`<span class="wr">Behind plan: ${aopML.map(m=>`<strong>${m}</strong>`).join(', ')}.</span>`:'<span class="ok">No profit metrics behind plan.</span>'} COGS ${pSign(cogsAOP)} vs AOP — ${cogsAOP<0?'<span class="ok">under-spent (favourable)</span>':'<span class="wr">over-spent</span>'}. Opex ${pSign(opexAOP)} — ${opexAOP<0?'<span class="ok">under-spent</span>':'<span class="wr">over-spent</span>'}.`);
+  setI('inf-aop-bar',`Revenue ${pSign(revAOP)} vs AOP. EBITDA ${pSign(ebtAOP)} — implying ${ebtAOP>revAOP?'<span class="ok">margin expansion beyond plan</span>':'<span class="wr">margin compression relative to plan</span>'}.`);
+  setI('inf-aop-pct',`${cogsAOP<0&&opexAOP<0?'<span class="ok">Both COGS and Opex are under-plan — driving the profit beat.</span>':cogsAOP>0||opexAOP>0?'At least one cost line is over-plan — monitor cost trajectory.':'Cost lines on plan.'}`);
+
+  const bmBL=DATA.filter(d=>!d.isCost&&pct(d.actYTD,d.bmYTD)>0.005).map(d=>d.metric);
+  const bmML=DATA.filter(d=>!d.isCost&&d.bmYTD>0&&pct(d.actYTD,d.bmYTD)<-0.005).map(d=>d.metric);
+  setI('inf-bm-banner',`${bmBL.length} metrics above BM${bmBL.length?` (${bmBL.map(m=>`<strong>${m}</strong>`).join(', ')})`:''}.  ${bmML.length?`<span class="wr">Behind BM: ${bmML.map(m=>`<strong>${m}</strong>`).join(', ')}.</span>`:'<span class="ok">All profit metrics at or above BM.</span>'} Q4 EBITDA: Actuals <span class="hi">${fN(eb?.actQ3)}</span> Mn vs BM <strong>${fN(eb?.bmQ3)}</strong> Mn — ${pct(eb?.actQ3,eb?.bmQ3)>0?'<span class="ok">beat</span>':'<span class="wr">miss</span>'}.`);
+  setI('inf-bm-bar',`Long-term BM alignment: Revenue ${pSign(revBM)} · EBITDA ${pSign(ebtBM)}. ${revBM>0&&ebtBM>0?'<span class="ok">Operating above BM trajectory on both top and bottom line.</span>':revBM<0&&ebtBM<0?'<span class="wr">Tracking below BM on both revenue and EBITDA.</span>':'Mixed tracking vs business model.'}`);
+  setI('inf-bm-pct',`PAT ${pSign(patBM)} vs BM. ${patBM>ebtBM?'<span class="ok">PAT outperforming EBITDA vs BM — tax/interest efficiency.</span>':'EBITDA and PAT tracking similarly vs BM.'} Q4 EBITDA ${pSign(pct(eb?.actQ3,eb?.bmQ3))} vs BM.`);
+})();
+</script>
+</body>
+</html>
